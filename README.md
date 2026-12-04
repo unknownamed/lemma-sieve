@@ -22,6 +22,8 @@ Inputs initially receive a valid LaTeX abstention. Unusable final responses and 
 
 ## Evidence and limits
 
-Three contract tests exercise the separation of proposals, the review and final decision inputs, invalid response/abstention handling and the LaTeX command filter. The bundled elementary exercise is a transport and formatting check. Research-instance correctness and improvement over the one-shot baseline require a controlled comparison on independent problems and have not been established.
+Four contract tests exercise the separation of proposals, the review and final decision inputs, abstention handling, the LaTeX command filter and the transport of math backslashes in JSON.
+
+A local four-pass CPU run of Qwen3:8b on the bundled parity exercise produced a proof by cases. Earlier trial runs abstained. The final pilot used four threads, an 8,192-token context and a 1,050-token output allowance per call. After correcting a JSON escape handling issue identified in the pilot, the exact recorded final response passed the parser and compiled to one page with the offline check. This elementary example tests transport and formatting. Research-instance correctness and improvement over the one-shot baseline require a controlled comparison on independent problems and have not been established.
 
 The entrant used an AI coding assistant for the design, implementation, tests and documentation. The software is MIT-licensed. The public weights are downloaded separately.

@@ -22,5 +22,11 @@ class HarnessTests(unittest.TestCase):
         self.assertTrue(ls.safe_body(r"\begin{align*}a &= b \\ c &= d \end{align*}"))
         for s in [None,"",r"\input{other}",r"\begin{filecontents}x\end{filecontents}",r"\csname input\endcsname", "^^41",r"\begin{align*}x\end{proof}"]:
             self.assertFalse(ls.safe_body(s))
+    def test_math_transport(self):
+        expected = r"$a \times b = \frac{c}{d}$"
+        self.assertEqual(ls.accepted(json.dumps({"decision":"submit","body":expected})), expected)
+        self.assertEqual(ls.accepted(r'{"decision":"submit","body":"$a \times b = \frac{c}{d}$"}'), expected)
+        self.assertEqual(ls.accepted(r'{"decision":"submit","body":"First.\nSecond."}'), "First.\nSecond.")
+        self.assertIsNone(ls.accepted(r'{"decision":"submit","body":"\input{other}"}'))
 if __name__ == "__main__":
     unittest.main()

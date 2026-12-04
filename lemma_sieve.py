@@ -22,13 +22,18 @@ ROUTES = [
     "Independently challenge the statement. Test degenerate, extreme and small examples, and try a different structural invariant. "
     "Either prove the statement, give a verified counterexample if permitted, or isolate exactly what remains.",
 ]
-AUDIT = """Read both attempts as a skeptical referee. Identify their earliest unsupported inference.
+AUDIT = """Read both attempts as a skeptical and fair referee. If an inference is unsupported, identify the first such inference.
 Test every invoked theorem against its actual hypotheses. Reconcile incompatible branches and any omitted converse.
 Provide a numbered dependency list and mark each item established, repairable or unresolved.
-You may reject both attempts. Supply repairs only if you can justify them."""
+Distinguish a missing elementary justification from a false step. Write the missing justification when possible.
+Do not manufacture an objection when the argument is sound. You may reject both attempts."""
 FINAL = r"""Use the statement, both proposals and the referee audit. Return only JSON with keys
 "decision" ("submit" or "abstain") and "body" (short LaTeX proof body).
+Double each literal LaTeX backslash inside JSON strings.
 Keep the body proportional to the problem. A two-sentence proof suffices for an elementary statement.
+Construct the shortest complete proof that you can verify yourself. Use sound parts of either proposal.
+The referee can err: explicitly resolve each essential objection or justify why it is immaterial.
+You may replace both proposed proofs with a complete independent argument.
 Submit only if every essential claim is justified. If an obstruction remains, abstain.
 Include proof setup, intermediate arguments, conclusion, and precise attribution when genuinely known.
 No invented sources or experiments. Body only; no documentclass, file operations, preamble or Markdown.
@@ -75,8 +80,19 @@ def safe_body(value):
     return not stack
 
 def accepted(raw):
+    def protect_command(match):
+        # A locally generated single slash before "times" parses as a JSON tab.
+        # Match escaped slash pairs first, preserving correctly encoded commands.
+        if match.group(1) in SAFE_COMMANDS or match.group(1) in {"begin", "end"}:
+            return "\\" + match.group()
+        return match.group()
+
     try:
-        reply = json.loads(re.sub(r"\A\s*\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60\s*\Z", "", raw))
+        payload = re.sub(r"\A\s*\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60\s*\Z", "", raw)
+        payload = re.sub(r'("body"\s*:\s*")((?:[^"\\]|\\.)*)(")',
+                         lambda m: m[1] + re.sub(r"\\\\|\\([A-Za-z]+)", protect_command, m[2]) + m[3],
+                         payload)
+        reply = json.loads(payload)
     except (ValueError, TypeError):
         return None
     if isinstance(reply, dict) and reply.get("decision") == "submit" and safe_body(reply.get("body")):
